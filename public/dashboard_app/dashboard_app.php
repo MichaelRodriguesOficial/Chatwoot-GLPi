@@ -1,5 +1,5 @@
 <?php
-// GLPI 11: inc/includes.php no longer exists - bootstrap already happens
+// Since GLPI 11 there is no inc/includes.php: the bootstrap already happens
 // automatically via public/index.php before this script is called.
 //
 // This file is INTENTIONALLY public (no login required) — see the

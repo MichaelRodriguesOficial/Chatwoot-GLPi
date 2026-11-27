@@ -1,10 +1,12 @@
 <?php
-// GLPI 11: inc/includes.php no longer exists - bootstrap already happens
+// Since GLPI 11 there is no inc/includes.php: the bootstrap already happens
 // automatically via public/index.php before this script is called.
 // This file lives in public/js/, so the plugin root is 2 levels up.
 require_once dirname(__DIR__, 2) . '/src/autoload.php';
 
 use GlpiPlugin\Chatwoot\Config as ChatwootConfig;
+
+global $CFG_GLPI;
 
 header('Content-Type: application/javascript; charset=UTF-8');
 // Prevents the browser (or any proxy in between) from caching an old copy of
@@ -76,10 +78,13 @@ $identify_json   = json_encode(
     $identify_payload,
     JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 );
-// CSRF token for the sync fetch() below — without it, GLPI itself might
-// reject the POST before it even reaches our endpoint (the plugin is
-// registered as csrf_compliant).
-$csrf_json = json_encode(Session::getNewCSRFToken(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+// No CSRF token: since GLPI 12 the CSRF check relies on the browser's own
+// Sec-Fetch-Site/Origin headers, and this fetch() is same-origin.
+// Built from root_doc so it also works when GLPI lives in a sub-folder.
+$sync_url_json = json_encode(
+    ($CFG_GLPI['root_doc'] ?? '') . '/plugins/chatwoot/ajax/sync_contact.php',
+    JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+);
 
 // The Chatwoot Inbox API does not return the Widget Builder options
 // (position, bubble type, launcher title) — only the basic loader. Those
@@ -111,10 +116,11 @@ if (!window.__glpiChatwootLoaded) {
         // blocking the page, an endpoint of ours that syncs this via the REST
         // API — the endpoint itself already avoids repeating the call every
         // time (it only runs again after a while).
-        fetch('<?php echo json_encode('/plugins/chatwoot/ajax/sync_contact.php', JSON_UNESCAPED_SLASHES); ?>', {
+        fetch(<?php echo $sync_url_json; ?>, {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'identifier=' + encodeURIComponent(<?php echo $identifier_json; ?>) + '&_glpi_csrf_token=' + encodeURIComponent(<?php echo $csrf_json; ?>)
+            body: 'identifier=' + encodeURIComponent(<?php echo $identifier_json; ?>)
         }).catch(function () { /* best effort; fine if it fails */ });
     });
 

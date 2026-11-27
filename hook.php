@@ -15,7 +15,7 @@ function plugin_chatwoot_install(): bool
         $default_charset   = DBConnection::getDefaultCharset();
         $default_collation = DBConnection::getDefaultCollation();
 
-        // GLPI 11 forbids DBmysql::query()/queryOrDie(); doQuery() is the
+        // Since GLPI 11, GLPI forbids DBmysql::query()/queryOrDie(); doQuery() is the
         // safe method for "raw" SQL (the text is fixed, no user data interpolation).
         $query = "CREATE TABLE `$table` (
             `id` int unsigned NOT NULL AUTO_INCREMENT,

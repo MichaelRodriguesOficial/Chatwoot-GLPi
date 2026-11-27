@@ -1,5 +1,5 @@
 <?php
-// GLPI 11: inc/includes.php no longer exists - bootstrap already happens
+// Since GLPI 11 there is no inc/includes.php: the bootstrap already happens
 // automatically via public/index.php before this script is called.
 // /ajax is still served directly (URL unchanged), same as /front.
 
@@ -7,19 +7,16 @@ use GlpiPlugin\Chatwoot\Config as ChatwootConfig;
 
 require_once __DIR__ . '/../src/autoload.php';
 
-Session::checkRight('config', UPDATE);
+// Same check as GLPI's own configuration screens: the "config" right, plus
+// a recent re-authentication (GLPI 12 asks for the password again before
+// showing or changing the configuration). A page is redirected to the
+// password prompt; an AJAX call is denied until the user re-authenticates.
+(new \Config())->checkGlobal(UPDATE);
 
 header('Content-Type: application/json; charset=UTF-8');
 
-/**
- * GLPI invalidates the CSRF token after it is used (replay protection).
- * Since this endpoint is called several times without reloading the page, we
- * return a fresh token in every response for the JS to reuse on the next
- * call (and also for the Save button, keeping the form's token always valid).
- */
 function plugin_chatwoot_json_response(array $payload): void
 {
-    $payload['csrf_token'] = Session::getNewCSRFToken();
     echo json_encode($payload);
 }
 

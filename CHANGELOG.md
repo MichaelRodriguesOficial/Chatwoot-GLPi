@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.0.0 — GLPI 12
+
+Requires **GLPI 12.0 or later** and **PHP 8.3 or later**. On GLPI 11, keep using
+[1.0.2](https://github.com/MichaelRodriguesOficial/Chatwoot-GLPi/releases/tag/v1.0.2). No database
+change: upgrading from 1.0.2 keeps the whole configuration, including the GLPI tab already
+registered in Chatwoot.
+
+### Changed
+
+- The plugin's class declares `$rightname` with its native `string` type, as GLPI 12's `CommonGLPI`
+  now requires (without it, PHP refuses to load the class).
+- The configuration screen and its endpoints ("Test connection", the profile/group/user/entity
+  search, Save and "Regenerate panel token") use the same check as GLPI's own configuration
+  (`Config::checkGlobal()`): the "config" right **and** GLPI 12's re-authentication. Opening the
+  screen asks for the password again when needed; an AJAX call is refused until the user
+  re-authenticates.
+- *Setup > Plugins > Chatwoot* opens straight on the Chatwoot tab again (GLPI 12 takes the active tab
+  from the session and no longer reads the `forcetab` option).
+- GLPI 12 replaced per-request CSRF tokens with browser header checks (`Sec-Fetch-Site`/`Origin`).
+  The plugin no longer generates or sends `_glpi_csrf_token` (configuration form, "Test
+  connection", "Regenerate panel token" and the widget's contact sync), and no longer declares the
+  removed `csrf_compliant` hook.
+- Identity lookups of the GLPI tab are rate-limited per client IP as GLPI 12 resolves it
+  (`IPUtilities::getClientIP()`), so forwarded headers are honoured only from proxies listed in
+  `GLPI_TRUSTED_REVERSE_PROXIES`. Without trusted proxies, nothing changes.
+- Hooks are registered through the `Glpi\Plugin\Hooks` constants, and the `Firewall`/`SessionManager`
+  registrations no longer need defensive existence checks.
+- CI runs on PHP 8.3, 8.4 and 8.5 (the range GLPI 12 supports), with PHPUnit 11.
+
+### Fixed
+
+- The widget's contact sync request now honours GLPI's base path, so it also works when GLPI is
+  installed in a sub-folder.
+
 ## 1.0.2 — Re-review fixes and a tabbed configuration screen
 
 Addresses the GLPI team's re-review of 1.0.1.

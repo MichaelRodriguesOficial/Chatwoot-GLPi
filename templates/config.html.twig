@@ -1,4 +1,3 @@
-{% set csrf = csrf_token() %}
 {% set is_connected = config['website_token']|default('') != '' %}
 {% set panel_registered = config['dashboard_app_id']|default(0) > 0 %}
 <div class="chatwoot-config">
@@ -20,7 +19,6 @@
 {% if can_edit %}
 <form name="chatwoot_config" action="{{ path('/plugins/chatwoot/front/config.form.php') }}" method="post">
 <input type="hidden" name="id" value="1">
-<input type="hidden" name="_glpi_csrf_token" value="{{ csrf }}">
 <input type="hidden" name="enabled" value="0">
 
   <ul class="nav nav-tabs chatwoot-tabs" role="tablist">
@@ -235,7 +233,6 @@
 </form>
 
 <form id="chatwoot-rotate-form" action="{{ path('/plugins/chatwoot/front/config.form.php') }}" method="post" hidden>
-  <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="rotate_token" value="1">
 </form>
 
@@ -442,7 +439,6 @@
 
     btn.addEventListener('click', function () {
         var resultBox = document.getElementById('chatwoot-test-result');
-        var csrfInput = document.querySelector('[name="_glpi_csrf_token"]');
         var value = function (id) { var el = document.getElementById(id); return el ? el.value : ''; };
 
         resultBox.classList.add('d-none');
@@ -453,10 +449,10 @@
         params.set('api_key', value('chatwoot_api_key'));
         params.set('account_id', value('chatwoot_account_id'));
         params.set('inbox_id', value('chatwoot_inbox_id'));
-        params.set('_glpi_csrf_token', csrfInput ? csrfInput.value : '');
 
         fetch('{{ path('/plugins/chatwoot/ajax/test.php') }}', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: params.toString()
         })
@@ -465,9 +461,6 @@
                 resultBox.textContent = data.message;
                 resultBox.classList.remove('d-none', 'alert-success', 'alert-danger');
                 resultBox.classList.add(data.success ? 'alert-success' : 'alert-danger');
-                if (data.csrf_token && csrfInput) {
-                    csrfInput.value = data.csrf_token;
-                }
             })
             .catch(function () {
                 resultBox.textContent = '{{ __('Error testing the connection.', 'chatwoot')|e('js') }}';

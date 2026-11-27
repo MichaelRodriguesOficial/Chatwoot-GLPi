@@ -12,8 +12,8 @@
 <p align="center">
   <a href="https://github.com/MichaelRodriguesOficial/Chatwoot-GLPi/releases/latest"><img src="https://img.shields.io/github/v/release/MichaelRodriguesOficial/Chatwoot-GLPi?label=release&color=1f93ff" alt="Latest release"></a>
   <a href="https://github.com/MichaelRodriguesOficial/Chatwoot-GLPi/actions/workflows/ci.yml"><img src="https://github.com/MichaelRodriguesOficial/Chatwoot-GLPi/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/GLPI-11.x-2c9e6f" alt="GLPI 11.x">
-  <img src="https://img.shields.io/badge/PHP-8.1%2B-777bb4" alt="PHP 8.1+">
+  <img src="https://img.shields.io/badge/GLPI-12.x-2c9e6f" alt="GLPI 12.x">
+  <img src="https://img.shields.io/badge/PHP-8.3%2B-777bb4" alt="PHP 8.3+">
   <img src="https://img.shields.io/badge/i18n-en__GB%20%C2%B7%20en__US%20%C2%B7%20pt__BR-informational" alt="Languages">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3%2B-blue" alt="License"></a>
   <a href="https://github.com/sponsors/MichaelRodriguesOficial"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors" alt="Sponsor"></a>
@@ -128,8 +128,8 @@ sequenceDiagram
 
 | | |
 |---|---|
-| **GLPI** | 11.x ([why not 10.x?](#troubleshooting)) |
-| **PHP** | 8.1+ |
+| **GLPI** | 12.x (on GLPI 11, use [version 1.0.2](https://github.com/MichaelRodriguesOficial/Chatwoot-GLPi/releases/tag/v1.0.2); see [which version?](#troubleshooting)) |
+| **PHP** | 8.3+ (what GLPI 12 requires) |
 | **Chatwoot** | Self-hosted or cloud, with a Website inbox |
 | **API Access Token** | From a Chatwoot **administrator** (or an agent who belongs to every inbox where the GLPI tab is used, e.g. website *and* WhatsApp) |
 
@@ -162,7 +162,7 @@ the panel already registered in Chatwoot working.
 
 ## ⚙️ Configuration
 
-**Setup > General > Chatwoot**. The screen is split into four tabs (**Connection**, **Widget**,
+**Setup > General > Chatwoot** (GLPI 12 asks for your password again before opening it). The screen is split into four tabs (**Connection**, **Widget**,
 **Who can see the widget** and **GLPI tab in Chatwoot**), with a status line on top showing
 whether the widget is active, the inbox is connected and the GLPI tab is registered.
 
@@ -283,17 +283,32 @@ In GLPI's `files/_log/php-errors.log`, prefixed with `[chatwoot]`.
 </details>
 
 <details>
-<summary><b>Why GLPI 11 only?</b></summary>
+<summary><b>Which plugin version for my GLPI?</b></summary>
 
-GLPI 10 uses a different bootstrap and routing model (`inc/includes.php` in every script, no
-`public/` convention, no `Firewall`/`SessionManager` APIs for session-less endpoints). Supporting
-both would mean two plugin architectures, so installation is blocked on versions older than 11.0.0.
+| GLPI | Plugin |
+|---|---|
+| 12.x | 2.x (current) |
+| 11.x | [1.0.2](https://github.com/MichaelRodriguesOficial/Chatwoot-GLPi/releases/tag/v1.0.2) |
+| 10.x | Not supported |
+
+GLPI 12 replaced CSRF tokens with browser header checks and raised the minimum PHP version to 8.3,
+so 2.x installs only on GLPI 12. GLPI 10 uses a different bootstrap and routing model, without the
+`Firewall`/`SessionManager` APIs the session-less endpoints rely on.
+</details>
+
+<details>
+<summary><b>GLPI is behind a reverse proxy</b></summary>
+
+The identity lookups of the GLPI tab are rate-limited per client IP, using GLPI's own client IP
+detection. Behind a reverse proxy, list the proxy in GLPI's `GLPI_TRUSTED_REVERSE_PROXIES` constant
+(see GLPI 12's release notes); otherwise every request appears to come from the proxy and shares one
+limit.
 </details>
 
 ## 🧪 Development
 
 The security-relevant logic is covered by a PHPUnit suite, run by [CI](.github/workflows/ci.yml) on
-PHP 8.1 to 8.4. It tests capabilities and signed document links (including that neither can stand
+PHP 8.3 to 8.5. It tests capabilities and signed document links (including that neither can stand
 in for the other), the inline allow-list, the attachments query scope, conversation-based identity,
 the inbox allow-list, URL validation and the upgrade migrations.
 

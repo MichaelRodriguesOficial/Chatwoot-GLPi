@@ -7,13 +7,14 @@ use CommonGLPI;
 use Entity;
 use GLPIKey;
 use Glpi\Application\View\TemplateRenderer;
+use Glpi\Toolbox\IPUtilities;
 use Location;
 use Session;
 use User;
 
 class Config extends CommonDBTM
 {
-    public static $rightname = 'config';
+    public static string $rightname = 'config';
 
     /**
      * Fields stored encrypted (GLPIKey).
@@ -48,7 +49,7 @@ class Config extends CommonDBTM
      * (files/_log/php-errors.log) without interrupting the request — used by
      * every graceful-degradation path, so a missing list or label always
      * leaves a trace instead of failing silently. Toolbox::logInFile() rather
-     * than trigger_error(): in debug mode GLPI 11's error handler may turn a
+     * than trigger_error(): in debug mode GLPI's error handler may turn a
      * warning into an exception, which would defeat the fallback itself.
      */
     public static function logError(string $where, \Throwable|string $error): void
@@ -717,10 +718,22 @@ class Config extends CommonDBTM
         $DB->delete($table, ['created_at' => ['<', date('Y-m-d H:i:s', time() - DAY_TIMESTAMP)]]);
     }
 
-    /** Best-effort real client IP — only direct REMOTE_ADDR, never a spoofable header. */
+    /**
+     * Real client IP, as GLPI itself resolves it: forwarded headers are only
+     * honoured when the request comes from a proxy listed in
+     * GLPI_TRUSTED_REVERSE_PROXIES, so a client can't spoof its address to
+     * dodge the rate limit. Without trusted proxies this is REMOTE_ADDR.
+     */
     public static function clientIp(): string
     {
-        return (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+        $ip = null;
+        try {
+            $ip = IPUtilities::getClientIP();
+        } catch (\Throwable) {
+            // No kernel/main request (e.g. CLI): fall back below.
+        }
+
+        return (string) ($ip ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
     }
 
     /**
@@ -1398,7 +1411,7 @@ class Config extends CommonDBTM
         ];
 
         // Documents attached to the ticket itself AND to the follow-ups and
-        // solution shown above — in GLPI 11 a file added while replying is
+        // solution shown above — since GLPI 11 a file added while replying is
         // linked to the ITILFollowup, not to the Ticket. Built from the
         // timeline the panel actually shows, so a private follow-up hidden by
         // configuration never leaks its attachments either. Images already
@@ -1920,7 +1933,7 @@ class Config extends CommonDBTM
      *
      * Written with plain header()/readfile() on purpose instead of returning
      * core's Toolbox::getFileAsResponse() Symfony Response: this is a legacy
-     * script whose output GLPI 11 buffers, and Response::send() ends the
+     * script whose output GLPI buffers, and Response::send() ends the
      * request early under PHP-FPM (fastcgi_finish_request()), which would drop
      * the buffered body and leave attachments empty. The headers below apply
      * the same rules core does — the review's own accepted alternative for
